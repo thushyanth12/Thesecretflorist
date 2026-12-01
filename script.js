@@ -2466,32 +2466,82 @@ function setupPageLoader() {
     setTimeout(() => loader.classList.add('hidden'), 1500);
 }
 
-// ================== SCROLL TO TOP ==================
+// ================== SCROLL TO TOP & BOTTOM (DIRECTION-AWARE) ==================
 function setupScrollToTop() {
     const scrollTopBtn = document.getElementById('scroll-top');
-    if (!scrollTopBtn) return;
+    const scrollBottomBtn = document.getElementById('scroll-bottom');
+    if (!scrollTopBtn && !scrollBottomBtn) return;
+
+    let lastScrollY = window.scrollY;
+    let direction = 'up';
+
+    const updateScrollButtons = () => {
+        const currentY = window.scrollY;
+        const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+        const delta = currentY - lastScrollY;
+
+        if (delta > 6) {
+            direction = 'down';
+            lastScrollY = currentY;
+        } else if (delta < -6) {
+            direction = 'up';
+            lastScrollY = currentY;
+        }
+
+        let showTop = false;
+        let showBottom = false;
+
+        if (maxScroll > 300) {
+            if (currentY <= 120) {
+                showBottom = true;
+            } else if (currentY >= maxScroll - 120) {
+                showTop = true;
+            } else if (direction === 'down') {
+                showTop = true;
+            } else {
+                showBottom = true;
+            }
+        }
+
+        if (scrollTopBtn) {
+            scrollTopBtn.classList.toggle('visible', showTop);
+        }
+        if (scrollBottomBtn) {
+            scrollBottomBtn.classList.toggle('visible', showBottom);
+        }
+    };
 
     let ticking = false;
     window.addEventListener('scroll', () => {
         if (!ticking) {
             window.requestAnimationFrame(() => {
-                if (window.scrollY > 400) {
-                    scrollTopBtn.classList.add('visible');
-                } else {
-                    scrollTopBtn.classList.remove('visible');
-                }
+                updateScrollButtons();
                 ticking = false;
             });
             ticking = true;
         }
     }, { passive: true });
 
-    scrollTopBtn.addEventListener('click', () => {
-        window.scrollTo({
-            top: 0,
-            behavior: 'smooth'
+    window.addEventListener('resize', updateScrollButtons, { passive: true });
+    updateScrollButtons();
+
+    if (scrollTopBtn) {
+        scrollTopBtn.addEventListener('click', () => {
+            window.scrollTo({
+                top: 0,
+                behavior: 'smooth'
+            });
         });
-    });
+    }
+
+    if (scrollBottomBtn) {
+        scrollBottomBtn.addEventListener('click', () => {
+            window.scrollTo({
+                top: document.documentElement.scrollHeight,
+                behavior: 'smooth'
+            });
+        });
+    }
 }
 
 function setupNavbarScroll() {

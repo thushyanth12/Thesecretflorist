@@ -1910,39 +1910,80 @@ img {
     }
 }
 
-/* ================== SCROLL TO TOP ================== */
-.scroll-top {
+/* ================== SCROLL TO TOP & BOTTOM ================== */
+.scroll-top,
+.scroll-bottom {
     position: fixed;
     bottom: 30px;
     right: 30px;
-    width: 48px;
-    height: 48px;
+    width: 46px;
+    height: 46px;
     border-radius: 50%;
     background: linear-gradient(135deg, var(--accent-color), var(--accent-strong));
-    color: white;
-    border: none;
+    color: #ffffff;
+    border: 1.5px solid rgba(255, 255, 255, 0.45);
     font-size: 1rem;
     cursor: pointer;
     z-index: 999;
     opacity: 0;
     visibility: hidden;
-    transform: translateY(20px);
-    transition: all 0.4s var(--ease-out-expo);
-    box-shadow: 0 6px 20px rgba(229, 138, 168, 0.35);
+    pointer-events: none;
+    transform: translateY(16px) scale(0.88);
+    transition: opacity 0.28s ease, visibility 0.28s ease, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease;
+    box-shadow: 0 8px 22px rgba(184, 41, 78, 0.28), 0 2px 6px rgba(0, 0, 0, 0.08);
     display: flex;
     align-items: center;
     justify-content: center;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
 }
 
-.scroll-top.visible {
+.scroll-top.visible,
+.scroll-bottom.visible {
     opacity: 1;
     visibility: visible;
-    transform: translateY(0);
+    pointer-events: auto;
+    transform: translateY(0) scale(1);
 }
 
-.scroll-top:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 10px 28px rgba(229, 138, 168, 0.45);
+.scroll-top:hover,
+.scroll-bottom:hover {
+    transform: translateY(-3px) scale(1.06);
+    box-shadow: 0 12px 28px rgba(184, 41, 78, 0.38), 0 4px 10px rgba(0, 0, 0, 0.1);
+}
+
+.scroll-top:active,
+.scroll-bottom:active {
+    transform: scale(0.92);
+}
+
+@media (hover: hover) {
+    .scroll-top::before,
+    .scroll-bottom::before {
+        content: attr(aria-label);
+        position: absolute;
+        right: calc(100% + 10px);
+        top: 50%;
+        transform: translateY(-50%) translateX(6px);
+        background: rgba(35, 25, 30, 0.88);
+        color: #ffffff;
+        font-size: 0.72rem;
+        font-weight: 500;
+        letter-spacing: 0.3px;
+        padding: 5px 10px;
+        border-radius: 999px;
+        white-space: nowrap;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s ease, transform 0.2s ease;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+
+    .scroll-top:hover::before,
+    .scroll-bottom:hover::before {
+        opacity: 1;
+        transform: translateY(-50%) translateX(0);
+    }
 }
 
 /* ================== LIGHTBOX ================== */
@@ -2409,11 +2450,13 @@ img {
         max-width: 100%;
     }
 
-    .scroll-top {
-        bottom: 20px;
-        right: 20px;
+    .scroll-top,
+    .scroll-bottom {
+        bottom: 22px;
+        right: 18px;
         width: 44px;
         height: 44px;
+        font-size: 0.95rem;
     }
 
     .section-divider svg {
