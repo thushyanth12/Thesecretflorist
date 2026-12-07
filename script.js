@@ -2360,6 +2360,31 @@ counters.forEach(counter => {
   update();
 });
 
+// ================== GA4 EVENT TRACKING ==================
+// gtag queues events even while the Google Analytics library is still loading.
+function trackGAEvent(eventName, parameters = {}) {
+    if (typeof window.gtag === 'function') {
+        window.gtag('event', eventName, parameters);
+    }
+}
+
+// Track direct WhatsApp links such as the header contact and footer social link.
+document.addEventListener('click', event => {
+    const whatsappLink = event.target.closest('a[href*="wa.me/"]');
+    if (!whatsappLink) return;
+
+    const linkLocation = whatsappLink.classList.contains('announcement-link')
+        ? 'announcement_bar'
+        : whatsappLink.classList.contains('social-icon')
+            ? 'social_link'
+            : 'content_link';
+
+    trackGAEvent('whatsapp_click', {
+        link_location: linkLocation,
+        link_url: whatsappLink.href
+    });
+});
+
 // Cart is now an array of { product, quantity, selectedOptions, effectivePrice } objects
 let cart = [];
 let currentCategory = 'all';
@@ -3313,6 +3338,18 @@ function addProductToCart(product, quantity, options) {
     }
     updateCartUI();
 
+    // GA4 recommended ecommerce event.
+    trackGAEvent('add_to_cart', {
+        currency: 'INR',
+        value: effectivePrice * quantity,
+        items: [{
+            item_id: String(product.id),
+            item_name: product.name,
+            price: effectivePrice,
+            quantity: quantity
+        }]
+    });
+
     // Bump animation on cart count
     cartCountElement.classList.add('bump');
     setTimeout(() => cartCountElement.classList.remove('bump'), 400);
@@ -3466,6 +3503,25 @@ function checkout() {
     message += "\nPlease confirm my order. Thank you!";
 
     const phoneNumber = "919994588076";
+    const checkoutValue = cart.reduce((sum, entry) => sum + (entry.effectivePrice * entry.quantity), 0);
+    const checkoutItems = cart.map(entry => ({
+        item_id: String(entry.product.id),
+        item_name: entry.product.name,
+        price: entry.effectivePrice,
+        quantity: entry.quantity
+    }));
+
+    trackGAEvent('begin_checkout', {
+        currency: 'INR',
+        value: checkoutValue,
+        items: checkoutItems
+    });
+    trackGAEvent('whatsapp_click', {
+        link_location: 'cart_checkout',
+        item_count: cart.reduce((sum, entry) => sum + entry.quantity, 0),
+        value: checkoutValue
+    });
+
     const whatsappUrl = `https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`;
 
     if (orderStatus) {
@@ -3493,6 +3549,10 @@ function openPerfumeWhatsApp(productName, productImage) {
     const bouquetType = isPerfume ? 'customized perfume bouquet' : 'customized bouquet';
     const message = `Hey The Secret Florist! 🌸 I need a ${bouquetType} like the *"${productName}"* that I saw on your website.\n\nHere is the reference image: ${imageUrl}\n\nCould you please provide more details and pricing? Thank you!`;
     const whatsappUrl = `https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`;
+    trackGAEvent('whatsapp_click', {
+        link_location: 'customize_bouquet',
+        item_name: productName
+    });
     const win = window.open(whatsappUrl, '_blank');
     if (!win || win.closed || typeof win.closed === 'undefined') {
         window.location.href = whatsappUrl;
@@ -3504,6 +3564,10 @@ function openPrebookWhatsApp(productName, productImage) {
     const imageUrl = new URL(productImage, window.location.href).href;
     const message = `Hey The Secret Florist! 🌸 I'm interested in pre-booking the rare *"${productName}"* bouquet (1 week in advance).\n\nHere is the reference image: ${imageUrl}\n\nCould you please confirm the availability and process for this? Thank you!`;
     const whatsappUrl = `https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`;
+    trackGAEvent('whatsapp_click', {
+        link_location: 'prebook_bouquet',
+        item_name: productName
+    });
     const win = window.open(whatsappUrl, '_blank');
     if (!win || win.closed || typeof win.closed === 'undefined') {
         window.location.href = whatsappUrl;
