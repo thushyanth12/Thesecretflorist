@@ -4211,30 +4211,33 @@ body {
 .logo {
     display: flex !important;
     align-items: center !important;
-    gap: 12px !important;
+    gap: 10px !important;
+    min-width: 0 !important;
+    max-width: 48% !important;
+    flex: 0 1 auto !important;
     text-decoration: none !important;
     cursor: pointer !important;
 }
 
 .logo .brand-logo {
     position: static !important;
-    height: 48px !important;
-    width: auto !important;
+    height: 54px !important;
+    width: 54px !important;
     object-fit: contain !important;
     flex-shrink: 0 !important;
 }
 
 .logo img:nth-child(2) {
     position: static !important;
-    height: 40px !important;
-    width: auto !important;
-    max-width: 180px !important;
-    object-fit: contain !important;
-    transition: transform 0.3s ease !important;
+    height: 58px !important;
+    width: 220px !important;
+    max-width: 100% !important;
+    object-fit: cover !important;
+    object-position: center 53% !important;
 }
 
 .logo:hover img:nth-child(2) {
-    transform: scale(1.03) !important;
+    transform: none !important;
 }
 
 /* Horizontal Desktop Navigation Links */
@@ -4416,14 +4419,27 @@ body {
     }
 
     .logo .brand-logo {
-        height: 42px !important;
+        height: 44px !important;
+        width: 44px !important;
     }
 
     .logo img:nth-child(2) {
-        height: 72px !important;
-        width: 135px !important;
-        object-fit: contain !important;
-        margin: 0 -10px !important;
+        height: 50px !important;
+        width: clamp(140px, 36vw, 190px) !important;
+        max-width: calc(100% - 50px) !important;
+        object-fit: cover !important;
+        margin: 0 !important;
+    }
+
+    .logo {
+        max-width: calc(100% - 156px) !important;
+        gap: 6px !important;
+    }
+
+    .navbar-search-btn,
+    .cart-icon,
+    .hamburger {
+        margin-left: 6px !important;
     }
 
     .hamburger {
@@ -4480,7 +4496,7 @@ body {
     flex-direction: column !important;
     align-items: center !important;
     justify-content: flex-start !important;
-    padding: 60px 20px 60px 20px !important;
+    padding: 60px 20px 16px 20px !important;
     text-align: center !important;
     overflow-x: clip !important;
     overflow-y: visible !important;
@@ -4692,8 +4708,12 @@ body {
     justify-content: center;
     gap: 16px;
     flex-wrap: wrap;
-    margin-bottom: 35px;
+    margin-bottom: 8px;
     width: 100%;
+}
+
+.shop-section {
+    padding-top: 24px !important;
 }
 
 .cta-button {
