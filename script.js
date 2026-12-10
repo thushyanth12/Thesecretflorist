@@ -77,22 +77,6 @@ const products = [
         ]
     },
     {
-        id: 9,
-        name: "009 - Serene Blue Bliss",
-        price: 700,
-        image: "assets/eleven.webp",
-        description: "Elegant blue florals paired with balloons for a calm, graceful surprise.",
-        category: ["customized","budget-friendly"]
-    },
-    {
-        id: 10,
-        name: "010 - Blush Celebration Box",
-        price: 700,
-        image: "assets/twelve.webp",
-        description: "Soft pink florals and balloons crafted for joyful, heartfelt moments.",
-        category: ["customized","budget-friendly"]
-    },
-    {
         id: 11,
         name: "011 - Ballooned Blossom Surprise",
         price: 1400,
@@ -107,14 +91,6 @@ const products = [
         image: "assets/fourteen.webp",
         description: "Elegant blue and white blooms styled with gourmet treats in a rustic box.",
         category: ["birthday","chocolate-bouquet"]
-    },
-    {
-        id: 13,
-        name: "013 - Heirloom Petal Mandala",
-        price: 700,
-        image: "assets/fifteen.webp",
-        description: "An intricate circular floral design crafted as a timeless showpiece.",
-        category: ["customized","budget-friendly"]
     },
     {
         id: 14,
@@ -228,14 +204,6 @@ const products = [
         image: "assets/31.webp",
         description: "A heartfelt tribute bouquet celebrating inspiring women with personalized photos, chocolates, and radiant blooms.",
         category: ["polaroids-bouquet","birthday"]
-    },
-    {
-        id: 28,
-        name: "028 - Sweet Milk Peda Bouquet",
-        price: 700,
-        image: "assets/beda.webp",
-        description: "A delightful sweet-treat bouquet featuring traditional milk pedas and wafers paired with cheerful yellow roses.",
-        category: "budget-friendly"
     },
     {
         id: 29,
@@ -366,54 +334,6 @@ const products = [
         category: "hot-wheels"
     },
     {
-        id: 45,
-        name: "045 - Mini KitKat Delight",
-        price: 300,
-        image: "assets/chocor.webp",
-        description: "A sweet, compact bouquet featuring crispy KitKat chocolate bars.",
-        category: ["chocolate-bouquet","budget-friendly"]
-    },
-    {
-        id: 46,
-        name: "046 - Mini Hot Wheels Racer Pack",
-        price: 800,
-        image: "assets/swheels.webp",
-        description: "A charming gift bouquet featuring a collectible Hot Wheels die-cast car and floral accents.",
-        category: ["hot-wheels","budget-friendly"]
-    },
-    {
-        id: 47,
-        name: "047 - Single Rose Elegance",
-        price: 100,
-        image: "assets/rose.webp",
-        description: "A timeless, minimalist bouquet crafted with a single pristine red rose.",
-        category: "budget-friendly"
-    },
-    {
-        id: 48,
-        name: "048 - Mini Batman Surprise Bouquet",
-        price: 900,
-        image: "assets/bat.webp",
-        description: "A thrilling themed bouquet featuring an authentic Batman collectible figurine.",
-        category: ["hot-wheels","budget-friendly"]
-    },
-    {
-        id: 49,
-        name: "049 - Golden Sunflower Delight",
-        price: 500,
-        image: "assets/sun.webp",
-        description: "A radiant sunflower bouquet, perfect for spreading warmth and happiness.",
-        category: "budget-friendly"
-    },
-    {
-        id: 50,
-        name: "050 - Crimson Rose Harmony",
-        price: 500,
-        image: "assets/violet.webp",
-        description: "A romantic blend of deep red roses and soft violet blooms, crafted for heartfelt moments.",
-        category: ["budget-friendly"]
-    },
-    {
         id: 51,
         name: "051 - Multi Chocolates & Pikachu Bouquet",
         price: 2000,
@@ -462,30 +382,6 @@ const products = [
         category: ["polaroids-bouquet","customized"]
     },
     {
-        id: 57,
-        name: "057 - Red Rose & Chocolate Harmony",
-        price: 200,
-        image: "assets/red-rose.webp",
-        description: "A romantic bouquet combining classic red roses and assorted delicious chocolates.",
-        category: "budget-friendly"
-    },
-    {
-        id: 58,
-        name: "058 - Artificial Rose Bouquet",
-        price: 150,
-        image: "assets/Artificial-Rose.webp",
-        description: "A grand bouquet of 100 artificial roses, crafted for everlasting beauty and unforgettable moments.",
-        category: "budget-friendly"
-    },
-    {
-        id: 59,
-        name: "059 - Single Pastel Blue Rose Bouquet",
-        price: 250,
-        image: "assets/Blue-flower.webp",
-        description: "Single pastel blue rose with delicate baby's breath in a minimalist cone wrap.",
-        category: "budget-friendly"
-    },
-    {
         id: 60,
         name: "060 - KitKat & Galaxy Chocolate Bouquet",
         price: 1500,
@@ -496,7 +392,7 @@ const products = [
     {
         id: 61,
         name: "061 - Royal Blue Satin Rose Bouquet",
-        price: 1000,
+        price: 1500,
         image: "assets/art-blue.webp",
         description: "Handcrafted royal blue satin roses in matte black wrap with a matching satin bow.",
         category: "budget-friendly"
@@ -504,98 +400,17 @@ const products = [
     {
         id: 62,
         name: "062 - Five Satin Rose Elegance Bouquet",
-        price: 1000,
+        price: 1500,
         image: "assets/5-rose.webp",
         description: "Five handcrafted satin roses in frosted wrap tied with a rich satin ribbon.",
         category: "budget-friendly"
     },
     {
-        id: 63,
-        name: "063 - Noir Red Rose Duo Bouquet",
-        price: 500,
-        image: "assets/Elegant-Rose.webp",
-        description: "Two velvety red roses with baby's breath in matte black gold-trimmed wrap.",
-        category: "budget-friendly"
-    },
-    {
-        id: 64,
-        name: "064 - Enchanted Purple Orchid Bouquet",
-        price: 500,
-        image: "assets/ench-blue.webp",
-        description: "Purple orchids arranged with fresh greens in a layered lilac wrap and cord bow.",
-        category: "budget-friendly",
-        prebook: true
-    },
-    {
-        id: 65,
-        name: "065 - Frosted White Single Red Rose",
-        price: 180,
-        image: "assets/white-backrose.webp",
-        description: "Classic single red rose crowned with baby's breath in a frosted white wrap.",
-        category: "budget-friendly"
-    },
-    {
-        id: 66,
-        name: "066 - Eternal Satin Rose Bouquet",
-        price: 180,
-        image: "assets/Eternal-Rose.webp",
-        description: "Everlasting red satin rose in blush gold-bordered wrap with a red ribbon.",
-        category: "budget-friendly"
-    },
-    {
-        id: 67,
-        name: "067 - Traditional Earring Gift Bouquet",
-        price: 500,
-        image: "assets/Grab.webp",
-        description: "An adorable gift bouquet presenting gorgeous traditional earrings on a personalized portrait card.",
-        category: "budget-friendly"
-    },
-    {
-        id: 68,
-        name: "068 - Pure Love Rose Bouquet",
-        price: 500,
-        image: "assets/pec.webp",
-        description: "Fresh red roses surrounded by abundant baby's breath, gracefully wrapped in pastel pink paper.",
-        category: "budget-friendly"
-    },
-    {
-        id: 69,
-        name: "069 - Mini Kinder Joy Surprise Bouquet",
-        price: 180,
-        image: "assets/Kinder-joy.webp",
-        description: "Adorable mini bouquet with a Kinder Joy, baby's breath, and red ribbon.",
-        category: ["budget-friendly","chocolate-bouquet"]
-    },
-    {
-        id: 70,
-        name: "070 - Petite Crimson Rose Bouquet",
-        price: 300,
-        image: "assets/Mini-flower.webp",
-        description: "Charming mini bouquet featuring vibrant red blooms, baby's breath, and a red ribbon.",
-        category: "budget-friendly"
-    },
-    {
-        id: 71,
-        name: "071 - Rustic Sunflower Duo Bouquet",
-        price: 800,
-        image: "assets/Simple-sun.webp",
-        description: "Radiant sunflowers paired with delicate baby's breath in a warm, rustic kraft paper wrap.",
-        category: "budget-friendly"
-    },
-    {
         id: 72,
         name: "072 - Lay's Snack Attack Bouquet",
-        price: 1000,
+        price: 1500,
         image: "assets/Snack-attack.webp",
         description: "Fun, crunchy snack bouquet packed with Lay's potato chips and Pringles.",
-        category: "budget-friendly"
-    },
-    {
-        id: 73,
-        name: "073 - Pink Gerbera Daisy Bouquet",
-        price: 500,
-        image: "assets/pink-sunflower.webp",
-        description: "Pink gerbera daisies with baby's breath in pastel pink gold-bordered wrap.",
         category: "budget-friendly"
     },
     {
@@ -687,22 +502,6 @@ const products = [
         category: "birthday"
     },
     {
-        id: 87,
-        name: "087 - Forever Rose Bouquet",
-        price: 400,
-        image: "assets/roseeter.webp",
-        description: "A thoughtful, everlasting rose gift designed to cherish unforgettable moments.",
-        category: "budget-friendly"
-    },
-    {
-        id: 88,
-        name: "088 - Pink Rose Paper Bouquet",
-        price: 500,
-        image: "assets/ribbonr.webp",
-        description: "Elegant handcrafted paper roses adorned with delicate butterfly accents.",
-        category: "budget-friendly"
-    },
-    {
         id: 89,
         name: "089 - Little Racer Surprise",
         price: 2200,
@@ -719,28 +518,12 @@ const products = [
         category: ["chocolate-bouquet"]
     },
     {
-        id: 94,
-        name: "094 - Lavender Whisper",
-        price: 500,
-        image: "assets/purple.webp",
-        description: "A single handcrafted lavender rose enveloped in an elegant presentation wrap.",
-        category: "budget-friendly"
-    },
-    {
         id: 96,
         name: "096 - Speed & Sweetness",
         price: 1600,
         image: "assets/HOT.webp",
         description: "A thrilling Hot Wheels car paired with delicious chocolates and blue roses.",
         category: ["hot-wheels"]
-    },
-    {
-        id: 97,
-        name: "097 - Saiyan Warrior Bloom",
-        price: 450,
-        image: "assets/goku.webp",
-        description: "An anime-inspired bouquet celebrating the legendary Saiyan spirit of Kakarot.",
-        category: "budget-friendly"
     },
     {
         id: 99,
@@ -761,17 +544,9 @@ const products = [
     {
         id: 101,
         name: "101 - Rustic Red Rose Bouquet",
-        price: 1000,
+        price: 1500,
         image: "assets/abc.webp",
         description: "Earthy dried red roses wrapped in rustic charm for a vintage romantic feel.",
-        category: "budget-friendly"
-    },
-    {
-        id: 102,
-        name: "102 - Yellow Single Rose Bouquet",
-        price: 300,
-        image: "assets/smallrose.webp",
-        description: "A single radiant yellow rose styled in a premium black wrap for friendship and joy.",
         category: "budget-friendly"
     },
     {
@@ -966,14 +741,6 @@ const products = [
         category: ["chocolate-bouquet"]
     },
     {
-        id: 126,
-        name: "126 - Classic Dairy Milk Bouquet",
-        price: 350,
-        image: "assets/ruba.jpeg",
-        description: "A timeless chocolate bouquet filled with beloved Cadbury Dairy Milk bars.",
-        category: ["budget-friendly","chocolate-bouquet"]
-    },
-    {
         id: 127,
         name: "127 - 50 Rs Heart Design Money Bouquet (x50)",
         price: 2800,
@@ -996,14 +763,6 @@ const products = [
         image: "assets/All rs whiteflower.webp",
         description: "A grand celebration bouquet featuring diverse Indian currency denominations paired with white florals.",
         category: ["money-bouquet","customized"]
-    },
-    {
-        id: 130,
-        name: "130 - Currency & Crimson Roses Money Bouquet",
-        price: 900,
-        image: "assets/money1.webp",
-        description: "Folded 50 and 100 rupee notes accented with red roses in black wrap.",
-        category: ["money-bouquet","budget-friendly","customized"]
     },
     {
         id: 131,
@@ -1038,17 +797,9 @@ const products = [
         category: ["money-bouquet"]
     },
     {
-        id: 135,
-        name: "135 - Trending 100 Rupees Cash Bouquet (x20)",
-        price: 800,
-        image: "assets/trending 100rs bouquet.webp",
-        description: "A trending money bouquet crafted with twenty crisp 100-rupee notes and tasteful accents.",
-        category: ["money-bouquet","budget-friendly","customized"]
-    },
-    {
         id: 136,
         name: "136 - Premium 500 Rupees Money Bouquet (x20)",
-        price: 1000,
+        price: 1500,
         image: "assets/500rs money bouquet.webp",
         description: "A luxurious money bouquet crafted with twenty pristine 500-rupee notes in an opulent wrap.",
         category: ["money-bouquet","budget-friendly","customized"]
@@ -1164,14 +915,6 @@ const products = [
         category: ["polaroids-bouquet"]
     },
     {
-        id: 150,
-        name: "150 - Minimalist Black Polaroid Bouquet",
-        price: 500,
-        image: "assets/pola4.webp",
-        description: "A minimal yet stylish black wrap bouquet with neatly arranged memories for a modern look.",
-        category: ["polaroids-bouquet","budget-friendly"]
-    },
-    {
         id: 151,
         name: "151 - Deluxe Colorful Photo Celebration",
         price: 3200,
@@ -1238,7 +981,7 @@ const products = [
     {
         id: 159,
         name: "159 - Miniature Soft Pink Photo Bouquet",
-        price: 1000,
+        price: 1500,
         image: "assets/pola13.webp",
         description: "Adorable mini bouquet in soft pink, perfect for sweet surprises.",
         category: ["polaroids-bouquet","budget-friendly"]
@@ -1502,7 +1245,7 @@ const products = [
     {
         id: 192,
         name: "192 - KitKat Romantic Twist Bouquet",
-        price: 1000,
+        price: 1500,
         image: "assets/nirma3.webp",
         description: "A charming KitKat chocolate bouquet wrapped with red blooms for a sweet romantic gesture.",
         category: ["chocolate-bouquet","budget-friendly"]
@@ -1518,7 +1261,7 @@ const products = [
     {
         id: 194,
         name: "194 - KitKat Sweet Romance Bouquet",
-        price: 1000,
+        price: 1500,
         image: "assets/nirma5.webp",
         description: "A delightful KitKat chocolate bouquet styled with romantic accents for your special someone.",
         category: ["chocolate-bouquet","budget-friendly"]
@@ -1869,14 +1612,6 @@ const products = [
         category: ["birthday","hot-wheels"]
     },
     {
-        id: 238,
-        name: "238 - Hot Wheels & Floral Surprise",
-        price: 600,
-        image: "assets/box1.webp",
-        description: "A delightful combination of Hot Wheels and fresh floral arrangements for a unique gift experience.",
-        category: ["budget-friendly","hot-wheels"]
-    },
-    {
         id: 239,
         name: "239 - Hot Wheels & Flowers Extravaganza",
         price: 3800,
@@ -2019,28 +1754,12 @@ const products = [
         category: ["teddy-bouquet","chocolate-bouquet"]
     },
     {
-        id: 256,
-        name: "256 - Sunny Herald Bouquet",
-        price: 450,
-        image: "assets/mag.webp",
-        description: "Brighten any moment with our delightful Sunny Herald floral bouquet.",
-        category: ["budget-friendly"]
-    },
-    {
         id: 257,
         name: "257 - Kinder Joy Celebration Elegance",
         price: 3800,
         image: "assets/KINDER.webp",
         description: "Black kraft bouquet with golden accents and blue ribbon for Kinder Joy surprises.",
         category: ["chocolate-bouquet"]
-    },
-    {
-        id: 258,
-        name: "258 - Passion Peak Magenta Dream",
-        price: 950,
-        image: "assets/redsun.webp",
-        description: "A vibrant magenta bouquet, perfect for passionate declarations, celebrations, or making someone feel special.",
-        category: ["budget-friendly"]
     },
     {
         id: 259,
@@ -2125,7 +1844,7 @@ const products = [
     {
         id: 269,
         name: "269 - Classic Crimson Rose & Baby's Breath Gold-Trimmed Bouquet",
-        price: 1000,
+        price: 1500,
         image: "assets/kenn5.webp",
         description: "Fresh red roses paired with white baby's breath, wrapped in gold-trimmed frosted champagne paper.",
         category: ["budget-friendly"]
