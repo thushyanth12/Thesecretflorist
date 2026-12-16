@@ -14,18 +14,16 @@ export default {
   ],
 
   keywords: [
-    "bouquet delivery pondicherry",
-    "flower delivery pondicherry",
+    "bouquet order online pondicherry",
+    "best florist in pondicherry",
     "online bouquet pondicherry",
     "birthday bouquet pondicherry",
     "anniversary flowers pondicherry",
-    "same day flower delivery pondicherry",
     "florist in pondicherry",
     "rose bouquet pondicherry",
     "order flowers online pondicherry",
     "the secret florist pondicherry",
     "flower shop pondicherry",
-    "same day bouquet delivery pondicherry"
   ],
 
   gscProperty: process.env.GSC_PROPERTY || "https://thesecretflorist.in/",

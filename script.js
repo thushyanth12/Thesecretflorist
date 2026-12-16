@@ -2164,11 +2164,14 @@ document.addEventListener('click', event => {
 let cart = [];
 let currentCategory = 'all';
 let searchTerm = '';
+let searchSynonymTerm = '';
 let maxPrice = 100000;
 let occasionFilter = 'all';
 // Parsed from the search query; null means no price constraint from search
 let searchPriceLimit = null;   // numeric cap extracted from query string
 let searchPriceInclusive = true; // true = "up to" (<=), false = "under/below" (<)
+let lastCheckoutTimestamp = 0;
+const CHECKOUT_COOLDOWN_MS = 800;
 let selectedProductForModal = null;
 let modalQuantity = 1;
 // Tracks which options are currently selected inside the open modal
@@ -2210,7 +2213,6 @@ function init() {
     renderProducts();
     updateCartUI();
     setupFAQ();
-    injectProductSchema();
 }
 
 // ================== TOAST NOTIFICATION ==================
@@ -2456,6 +2458,20 @@ const SEARCH_SYNONYMS = {
     'earrings':     'jhumka-bouquet'
 };
 
+const SEARCH_SYNONYM_KEYS = Object.keys(SEARCH_SYNONYMS).sort((a, b) => b.length - a.length);
+const SEARCH_SYNONYM_RE = new RegExp(
+    '\\b(' + SEARCH_SYNONYM_KEYS.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\\b',
+    'gi'
+);
+
+function normalizeSearchText(str) {
+    return String(str || '')
+        .toLowerCase()
+        .replace(/[\u2018\u2019\u201B\u2032]/g, "'")
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
 /**
  * parseSearchQuery(raw)
  * ----------------------
@@ -2470,10 +2486,10 @@ const SEARCH_SYNONYMS = {
  *   "max 1000"       → price <= 1000 (inclusive)
  *   "₹1000"          → price <= 1000 (inclusive, prefix rupee symbol)
  *
- * Returns { keywords: string, priceLimit: number|null, inclusive: boolean }
+ * Returns { keywords: string, synonymKeywords: string, priceLimit: number|null, inclusive: boolean }
  */
 function parseSearchQuery(raw) {
-    let q = raw.trim().toLowerCase();
+    let q = normalizeSearchText(raw);
 
     let priceLimit = null;
     let inclusive  = true;
@@ -2482,38 +2498,40 @@ function parseSearchQuery(raw) {
     const exclusiveRe = /\b(under|below)\s*[₹]?\s*(rs\.?|inr)?\s*(\d+(?:[,.]\d+)*)\b/i;
     // Patterns: (up to|upto|maximum|max) followed by optional ₹/rs/inr and a number
     const inclusiveRe = /\b(up\s*to|upto|maximum|max)\s*[₹]?\s*(rs\.?|inr)?\s*(\d+(?:[,.]\d+)*)\b/i;
-    // Bare ₹ prefix: ₹1000 with no operator → treat as inclusive
-    const rupeeRe     = /[₹]\s*(\d+(?:[,.]\d+)*)/i;
+    // Bare ₹ prefix at start or end: "₹1000", "₹1500 rose", or "rose ₹1500" → treat as inclusive
+    // (avoids stripping currency denominations inside product names like "Royal ₹50 Currency Spiral")
+    const rupeeStartRe = /^[₹]\s*(\d+(?:[,.]\d+)*)(?=\s|$)/i;
+    const rupeeEndRe   = /(?:^|\s)[₹]\s*(\d+(?:[,.]\d+)*)$/i;
 
     let match;
     if ((match = exclusiveRe.exec(q))) {
         priceLimit = parseFloat(match[3].replace(/,/g, ''));
         inclusive  = false;
-        q = q.replace(match[0], ' ').trim();
+        q = q.replace(match[0], ' ');
     } else if ((match = inclusiveRe.exec(q))) {
         priceLimit = parseFloat(match[3].replace(/,/g, ''));
         inclusive  = true;
-        q = q.replace(match[0], ' ').trim();
-    } else if ((match = rupeeRe.exec(q))) {
+        q = q.replace(match[0], ' ');
+    } else if ((match = rupeeStartRe.exec(q)) || (match = rupeeEndRe.exec(q))) {
         priceLimit = parseFloat(match[1].replace(/,/g, ''));
         inclusive  = true;
-        q = q.replace(match[0], ' ').trim();
+        q = q.replace(match[0], ' ');
     }
 
-    // Expand synonyms: replace recognised words with their mapped values
-    // Sort keys longest-first so multi-word keys ("hot wheel") match before single-word ones
-    const synonymKeys = Object.keys(SEARCH_SYNONYMS).sort((a, b) => b.length - a.length);
-    for (const key of synonymKeys) {
-        const keyRe = new RegExp('\\b' + key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'gi');
-        if (keyRe.test(q)) {
-            q = q.replace(keyRe, SEARCH_SYNONYMS[key]);
-        }
-    }
+    const keywords = normalizeSearchText(q);
 
-    // Collapse extra whitespace left after stripping price phrases
-    q = q.replace(/\s{2,}/g, ' ').trim();
+    // Derive category synonyms separately in a single pass so a replacement
+    // never becomes input to another replacement, while keeping original keywords intact.
+    const synonymKeywords = keywords
+        ? normalizeSearchText(keywords.replace(SEARCH_SYNONYM_RE, m => SEARCH_SYNONYMS[m.toLowerCase()] || m))
+        : '';
 
-    return { keywords: q, priceLimit, inclusive };
+    return {
+        keywords,
+        synonymKeywords: synonymKeywords !== keywords ? synonymKeywords : '',
+        priceLimit,
+        inclusive
+    };
 }
 
 // ================== MOBILE SEARCH PANEL ==================
@@ -2583,9 +2601,9 @@ function setupMobileSearchPanel() {
 function setupSearchFilters() {
     // Single handler that parses the query and updates state
     function handleSearch(rawValue) {
-        const raw    = rawValue.trim().toLowerCase();
-        const parsed = parseSearchQuery(raw);
+        const parsed = parseSearchQuery(rawValue);
         searchTerm           = parsed.keywords;
+        searchSynonymTerm    = parsed.synonymKeywords;
         searchPriceLimit     = parsed.priceLimit;
         searchPriceInclusive = parsed.inclusive;
         renderProducts();
@@ -2792,24 +2810,31 @@ function renderProducts() {
         const matchesOccasion = occasionFilter === 'all' || productCategories.includes(occasionFilter);
 
         // ── Search keyword matching ──────────────────────────────────────────
-        // After parseSearchQuery() strips price phrases and expands synonyms,
-        // searchTerm may be empty (price-only query) or hold keywords/slugs.
+        // Match against normalized original keywords first; check single-pass
+        // category synonyms separately so product names stay searchable.
+        const normalizedName = normalizeSearchText(product.name);
+        const normalizedDesc = normalizeSearchText(product.description);
         const matchesSearch = !searchTerm ||
-            product.name.toLowerCase().includes(searchTerm) ||
-            product.description.toLowerCase().includes(searchTerm) ||
-            productCategories.some(cat => cat.includes(searchTerm));
+            normalizedName.includes(searchTerm) ||
+            normalizedDesc.includes(searchTerm) ||
+            productCategories.some(cat => cat.includes(searchTerm) || cat.replace(/-/g, ' ').includes(searchTerm)) ||
+            (searchSynonymTerm && (
+                normalizedName.includes(searchSynonymTerm) ||
+                normalizedDesc.includes(searchSynonymTerm) ||
+                productCategories.some(cat => cat.includes(searchSynonymTerm))
+            ));
 
         // ── Price matching ───────────────────────────────────────────────────
         // maxPrice: set by any external price-range slider (existing behaviour).
         // searchPriceLimit: extracted from the search query string.
         const price = product.price;
-        const priceKnown = price !== undefined && price !== null;
+        const priceKnown = typeof price === 'number' && Number.isFinite(price);
         const matchesMaxPrice = !priceKnown || price <= maxPrice;
         let matchesSearchPrice = true;
-        if (searchPriceLimit !== null && priceKnown) {
-            matchesSearchPrice = searchPriceInclusive
-                ? price <= searchPriceLimit          // "up to" / "maximum"
-                : price <  searchPriceLimit;         // "under" / "below"
+        if (searchPriceLimit !== null) {
+            matchesSearchPrice = priceKnown && (searchPriceInclusive
+                ? price <= searchPriceLimit          // "up to" / "maximum" / "₹"
+                : price <  searchPriceLimit);        // "under" / "below"
         }
 
         return matchesCategory && matchesOccasion && matchesSearch && matchesMaxPrice && matchesSearchPrice;
@@ -2938,8 +2963,6 @@ function showProductModal(product) {
         document.body.style.overflow = 'hidden';
     }
 
-    // Inject dynamic product schema
-    injectSingleProductSchema(product);
 }
 
 /**
@@ -2960,7 +2983,7 @@ function renderModalOptions(product, container) {
             : `<span class="modal-option-price">+ INR ${opt.price.toLocaleString('en-IN')}</span>`;
 
         return `
-        <label class="modal-option-item" id="modal-opt-label-${product.id}-${idx}">
+        <label class="modal-option-item" id="modal-opt-label-${product.id}-${idx}" for="modal-opt-${product.id}-${idx}">
             <input
                 type="${inputType}"
                 ${inputAttrs}
@@ -2977,11 +3000,15 @@ function renderModalOptions(product, container) {
 
     container.innerHTML = `
         <div class="modal-options-section">
-           
-          
+            <div class="modal-options-label">
+                <i class="fas fa-plus-circle"></i> Optional Add-ons
+            </div>
+            <div class="modal-options-list">
+                ${itemsHTML}
+            </div>
         </div>
         <div class="modal-total-row" id="modal-total-row">
-            <span class="modal-total-label">Total</span>
+            <span class="modal-total-label" id="modal-total-label">Total (1 unit)</span>
             <span class="modal-total-amount" id="modal-total-amount"></span>
         </div>`;
 }
@@ -3028,17 +3055,24 @@ function handleOptionChange(event, productId) {
  * If the product has the total-row element, it shows there; otherwise falls back to modal-product-price.
  */
 function recalculateModalTotal(product) {
-    const base = product.basePrice || product.price || 0;
+    const base = product.basePrice ?? product.price ?? 0;
     const addonsTotal = selectedModalOptions.reduce((sum, o) => sum + (o.price || 0), 0);
-    const total = base + addonsTotal;
+    const unitPrice = base + addonsTotal;
+    const lineTotal = unitPrice * modalQuantity;
 
     const totalAmountEl = document.getElementById('modal-total-amount');
+    const totalLabelEl = document.getElementById('modal-total-label');
     const modalProductPrice = document.getElementById('modal-product-price');
 
     if (totalAmountEl) {
-        // Show live total in the dedicated row
-        totalAmountEl.textContent = `INR ${total.toLocaleString('en-IN')}`;
-        if (modalProductPrice) modalProductPrice.textContent = `INR ${total.toLocaleString('en-IN')}`;
+        // Show live line total in the dedicated row, with unit breakdown when qty > 1
+        totalAmountEl.textContent = `INR ${lineTotal.toLocaleString('en-IN')}`;
+        if (totalLabelEl) {
+            totalLabelEl.textContent = modalQuantity > 1
+                ? `Total (${modalQuantity} × INR ${unitPrice.toLocaleString('en-IN')})`
+                : 'Total (1 unit)';
+        }
+        if (modalProductPrice) modalProductPrice.textContent = `INR ${lineTotal.toLocaleString('en-IN')}`;
         // Bounce animation
         totalAmountEl.classList.remove('bump');
         void totalAmountEl.offsetWidth; // reflow
@@ -3047,10 +3081,10 @@ function recalculateModalTotal(product) {
         // Hide the separate price element (total row replaces it)
         if (modalProductPrice) modalProductPrice.style.display = 'none';
     } else {
-        // Fallback: product has no options, just show base price
+        // Fallback: product has no options, show line total
         if (modalProductPrice) {
             modalProductPrice.style.display = '';
-            modalProductPrice.textContent = `INR ${total.toLocaleString('en-IN')}`;
+            modalProductPrice.textContent = `INR ${lineTotal.toLocaleString('en-IN')}`;
         }
     }
 }
@@ -3065,12 +3099,8 @@ function closeProductModal() {
     }
     selectedProductForModal = null;
     modalQuantity = 1;
+    selectedModalOptions = [];
 
-    // Clean up single product schema
-    const existingSchema = document.getElementById('single-product-schema');
-    if (existingSchema) {
-        existingSchema.remove();
-    }
 }
 
 function modalQtyMinus() {
@@ -3078,6 +3108,7 @@ function modalQtyMinus() {
         modalQuantity--;
         const qtyDisplay = document.getElementById('modal-qty-value');
         if (qtyDisplay) qtyDisplay.textContent = modalQuantity;
+        if (selectedProductForModal) recalculateModalTotal(selectedProductForModal);
     }
 }
 
@@ -3086,6 +3117,7 @@ function modalQtyPlus() {
         modalQuantity++;
         const qtyDisplay = document.getElementById('modal-qty-value');
         if (qtyDisplay) qtyDisplay.textContent = modalQuantity;
+        if (selectedProductForModal) recalculateModalTotal(selectedProductForModal);
     }
 }
 
@@ -3099,7 +3131,7 @@ function addProductToCart(product, quantity, options) {
     });
 
     const addonsTotal = (options || []).reduce((sum, o) => sum + (o.price || 0), 0);
-    const effectivePrice = (product.basePrice || product.price || 0) + addonsTotal;
+    const effectivePrice = (product.basePrice ?? product.price ?? 0) + addonsTotal;
 
     if (existingIndex !== -1) {
         cart[existingIndex].quantity += quantity;
@@ -3236,6 +3268,20 @@ function toggleCart(forceOpen = null) {
     }
 }
 
+function buildProductImageUrl(imagePath) {
+    const safePath = String(imagePath || '').replace(/#/g, '%23');
+    return new URL(safePath, window.location.href).href;
+}
+
+function openWhatsAppUrl(whatsappUrl) {
+    // Call window.open synchronously to preserve user activation gesture and prevent browser popup blocking
+    const win = window.open(whatsappUrl, '_blank');
+    if (!win || win.closed || typeof win.closed === 'undefined') {
+        // Fallback for browsers or in-app webviews that block new windows
+        window.location.assign(whatsappUrl);
+    }
+}
+
 function checkout() {
     const customMessage = messageInput ? messageInput.value.trim() : '';
 
@@ -3243,6 +3289,12 @@ function checkout() {
         alert("Your cart is empty! Please add a bouquet or write a custom message.");
         return;
     }
+
+    const now = Date.now();
+    if (now - lastCheckoutTimestamp < CHECKOUT_COOLDOWN_MS) {
+        return;
+    }
+    lastCheckoutTimestamp = now;
 
     if (orderStatus) {
         orderStatus.classList.add('active', 'loading');
@@ -3261,7 +3313,7 @@ function checkout() {
         cart.forEach(entry => {
             const itemTotal = entry.effectivePrice * entry.quantity;
             total += itemTotal;
-            const imageUrl = new URL(entry.product.image, window.location.href).href;
+            const imageUrl = buildProductImageUrl(entry.product.image);
             message += `- ${entry.product.name} (x${entry.quantity}) - INR ${itemTotal.toLocaleString('en-IN')}\n`;
             // List selected add-ons if any
             if (entry.selectedOptions && entry.selectedOptions.length > 0) {
@@ -3273,9 +3325,10 @@ function checkout() {
         });
 
         message += `\n*Total Price: INR ${total.toLocaleString('en-IN')}*\n`;
+        message += "\nPlease confirm my order. Thank you!";
+    } else {
+        message += "Could you please help me with this inquiry? Thank you!";
     }
-
-    message += "\nPlease confirm my order. Thank you!";
 
     const phoneNumber = "919994588076";
     const checkoutValue = cart.reduce((sum, entry) => sum + (entry.effectivePrice * entry.quantity), 0);
@@ -3307,19 +3360,14 @@ function checkout() {
         }, 2000);
     }
 
-    // Call window.open synchronously to preserve user activation gesture and prevent browser popup blocking
-    const win = window.open(whatsappUrl, '_blank');
-    if (!win || win.closed || typeof win.closed === 'undefined') {
-        // Fallback for browsers or in-app webviews that block new windows
-        window.location.href = whatsappUrl;
-    }
+    openWhatsAppUrl(whatsappUrl);
 }
 
 // ================== PERFUME BOUQUET WHATSAPP ==================
 function openPerfumeWhatsApp(productName, productImage) {
     const phoneNumber = "919994588076";
     // If the image path is relative, construct the full absolute URL so it creates a preview on WhatsApp
-    const imageUrl = new URL(productImage, window.location.href).href;
+    const imageUrl = buildProductImageUrl(productImage);
     const isPerfume = productName.toLowerCase().includes('perfume');
     const bouquetType = isPerfume ? 'customized perfume bouquet' : 'customized bouquet';
     const message = `Hey The Secret Florist! 🌸 I need a ${bouquetType} like the *"${productName}"* that I saw on your website.\n\nHere is the reference image: ${imageUrl}\n\nCould you please provide more details and pricing? Thank you!`;
@@ -3328,25 +3376,19 @@ function openPerfumeWhatsApp(productName, productImage) {
         link_location: 'customize_bouquet',
         item_name: productName
     });
-    const win = window.open(whatsappUrl, '_blank');
-    if (!win || win.closed || typeof win.closed === 'undefined') {
-        window.location.href = whatsappUrl;
-    }
+    openWhatsAppUrl(whatsappUrl);
 }
 
 function openPrebookWhatsApp(productName, productImage) {
     const phoneNumber = "919994588076";
-    const imageUrl = new URL(productImage, window.location.href).href;
+    const imageUrl = buildProductImageUrl(productImage);
     const message = `Hey The Secret Florist! 🌸 I'm interested in pre-booking the rare *"${productName}"* bouquet (1 week in advance).\n\nHere is the reference image: ${imageUrl}\n\nCould you please confirm the availability and process for this? Thank you!`;
     const whatsappUrl = `https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`;
     trackGAEvent('whatsapp_click', {
         link_location: 'prebook_bouquet',
         item_name: productName
     });
-    const win = window.open(whatsappUrl, '_blank');
-    if (!win || win.closed || typeof win.closed === 'undefined') {
-        window.location.href = whatsappUrl;
-    }
+    openWhatsAppUrl(whatsappUrl);
 }
 
 if (cartOverlay) {
@@ -3403,28 +3445,7 @@ if (document.readyState === 'loading') {
 // ================== LOCAL SEO HELPER FUNCTIONS ==================
 
 function getProductSEOAlt(product) {
-    if (product.alt) return product.alt;
-    
-    const nameClean = product.name.replace(/^\d+\s*-\s*/, ''); // strip number prefix e.g. "001 - "
-    const categories = normalizeCategory(product);
-    
-    if (categories.includes('jhumka-bouquet')) {
-        return `${nameClean} - Jhumka bouquet order online Pondicherry`;
-    } else if (categories.includes('chocolate-bouquet')) {
-        return `${nameClean} - Chocolate bouquet delivery in Pondicherry`;
-    } else if (categories.includes('money-bouquet')) {
-        return `${nameClean} - Money bouquet order online Pondicherry`;
-    } else if (categories.includes('birthday')) {
-        return `${nameClean} - Birthday flower bouquet online Pondicherry`;
-    } else if (categories.includes('wedding')) {
-        return `${nameClean} - Wedding/Anniversary flowers delivery Pondicherry`;
-    } else if (categories.includes('luxury')) {
-        return `${nameClean} - Premium bouquet order Pondicherry`;
-    } else if (nameClean.toLowerCase().includes('rose')) {
-        return `${nameClean} - Red rose bouquet delivery in Pondicherry`;
-    } else {
-        return `${nameClean} - Bouquet order online Pondicherry`;
-    }
+    return product.alt || product.name.replace(/^\d+\s*-\s*/, '');
 }
 
 function detectLandingPageFilter() {
@@ -3483,98 +3504,6 @@ function setupFAQ() {
             }
         });
     });
-}
-
-function injectProductSchema() {
-    const existingSchema = document.getElementById('dynamic-product-schema');
-    if (existingSchema) {
-        existingSchema.remove();
-    }
-    
-    const schemaData = {
-        "@context": "https://schema.org",
-        "@graph": products.map(product => {
-            const categories = normalizeCategory(product);
-            const isCustomizable = categories.some(cat => ['perfume-bouquet', 'customized'].includes(cat));
-            const availability = product.prebook ? "https://schema.org/PreOrder" : "https://schema.org/InStock";
-            const absoluteImageUrl = new URL(product.image, window.location.href).href;
-            
-            const productSchema = {
-                "@type": "Product",
-                "name": product.name,
-                "image": absoluteImageUrl,
-                "description": product.description || `Handcrafted bouquet by The Secret Florist in Pondicherry.`,
-                "brand": {
-                    "@type": "Brand",
-                    "name": "The Secret Florist"
-                }
-            };
-
-            const rawPrice = (typeof product.price === 'number' && product.price > 0)
-                ? product.price
-                : (typeof product.basePrice === 'number' && product.basePrice > 0 ? product.basePrice : null);
-
-            if (rawPrice !== null) {
-                productSchema.offers = {
-                    "@type": "Offer",
-                    "priceCurrency": "INR",
-                    "price": rawPrice,
-                    "availability": availability,
-                    "url": window.location.href
-                };
-            }
-
-            return productSchema;
-        })
-    };
-    
-    const script = document.createElement('script');
-    script.id = 'dynamic-product-schema';
-    script.type = 'application/ld+json';
-    script.text = JSON.stringify(schemaData);
-    document.head.appendChild(script);
-}
-
-function injectSingleProductSchema(product) {
-    const existingSchema = document.getElementById('single-product-schema');
-    if (existingSchema) {
-        existingSchema.remove();
-    }
-    
-    const absoluteImageUrl = new URL(product.image, window.location.href).href;
-    const availability = product.prebook ? "https://schema.org/PreOrder" : "https://schema.org/InStock";
-    
-    const schemaData = {
-        "@context": "https://schema.org",
-        "@type": "Product",
-        "name": product.name,
-        "image": absoluteImageUrl,
-        "description": product.description || `Handcrafted bouquet by The Secret Florist in Pondicherry.`,
-        "brand": {
-            "@type": "Brand",
-            "name": "The Secret Florist"
-        }
-    };
-
-    const rawPrice = (typeof product.price === 'number' && product.price > 0)
-        ? product.price
-        : (typeof product.basePrice === 'number' && product.basePrice > 0 ? product.basePrice : null);
-
-    if (rawPrice !== null) {
-        schemaData.offers = {
-            "@type": "Offer",
-            "priceCurrency": "INR",
-            "price": rawPrice,
-            "availability": availability,
-            "url": window.location.href
-        };
-    }
-    
-    const script = document.createElement('script');
-    script.id = 'single-product-schema';
-    script.type = 'application/ld+json';
-    script.text = JSON.stringify(schemaData);
-    document.head.appendChild(script);
 }
 
 function setupCategoryPillsFlow() {

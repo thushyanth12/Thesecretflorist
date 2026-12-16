@@ -5322,3 +5322,17 @@ body {
         font-size: 0.85rem;
     }
 }
+
+.collection-breadcrumb {
+    padding: 0.75rem 5%;
+    font-size: 0.95rem;
+}
+
+@media (max-width: 768px) {
+    #home .hero-inner-container { display: flex; flex-direction: column; }
+    #home .hero-title { order: -3; }
+    #home .hero-desc { order: -2; }
+    #home .hero-actions-container { order: -1; }
+    #shop .category-btn, #shop .add-btn { min-height: 44px; }
+    #shop .product-desc { font-size: 0.875rem; }
+}
