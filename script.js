@@ -2207,7 +2207,7 @@ function init() {
     setupScrollAnimations();
     setupRipple();
     setupNavbarScroll();
-    setupScrollToTop();
+    setupScrollArrow();
     createToastContainer();
     detectLandingPageFilter();
     renderProducts();
@@ -2259,91 +2259,44 @@ function setupPageLoader() {
     const loader = document.getElementById('page-loader');
     if (!loader) return;
     
-    window.addEventListener('load', () => {
-        setTimeout(() => {
-            loader.classList.add('hidden');
-        }, 300);
-    });
-    
-    setTimeout(() => loader.classList.add('hidden'), 1500);
+    // Don't hold the storefront behind the loader while analytics finishes.
+    const dismiss = () => loader.classList.add('hidden');
+    document.fonts.ready.then(dismiss);
+    setTimeout(dismiss, 800);
 }
 
 // ================== SCROLL TO TOP & BOTTOM (DIRECTION-AWARE) ==================
-function setupScrollToTop() {
-    const scrollTopBtn = document.getElementById('scroll-top');
-    const scrollBottomBtn = document.getElementById('scroll-bottom');
-    if (!scrollTopBtn && !scrollBottomBtn) return;
+function setupScrollArrow() {
+    const button = document.getElementById('scroll-arrow');
+    if (!button) return;
 
-    let lastScrollY = window.scrollY;
-    let direction = 'up';
+    const icon = button.querySelector('i');
+    let lastY = window.scrollY;
+    let pointingUp = false;
 
-    const updateScrollButtons = () => {
-        const currentY = window.scrollY;
-        const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-        const delta = currentY - lastScrollY;
+    function updateArrow() {
+        const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+        // Clamp elastic overscroll so bouncing at an edge can't reverse the arrow.
+        const y = Math.max(0, Math.min(window.scrollY, maxY));
+        const nextUp = y > 1 && (y >= maxY - 1 || y < lastY || (y === lastY && pointingUp));
+        lastY = y;
+        button.classList.toggle('visible', maxY > 0);
+        if (nextUp === pointingUp) return;
 
-        if (delta > 6) {
-            direction = 'down';
-            lastScrollY = currentY;
-        } else if (delta < -6) {
-            direction = 'up';
-            lastScrollY = currentY;
-        }
-
-        let showTop = false;
-        let showBottom = false;
-
-        if (maxScroll > 300) {
-            if (currentY <= 120) {
-                showBottom = true;
-            } else if (currentY >= maxScroll - 120) {
-                showTop = true;
-            } else if (direction === 'down') {
-                showTop = true;
-            } else {
-                showBottom = true;
-            }
-        }
-
-        if (scrollTopBtn) {
-            scrollTopBtn.classList.toggle('visible', showTop);
-        }
-        if (scrollBottomBtn) {
-            scrollBottomBtn.classList.toggle('visible', showBottom);
-        }
-    };
-
-    let ticking = false;
-    window.addEventListener('scroll', () => {
-        if (!ticking) {
-            window.requestAnimationFrame(() => {
-                updateScrollButtons();
-                ticking = false;
-            });
-            ticking = true;
-        }
-    }, { passive: true });
-
-    window.addEventListener('resize', updateScrollButtons, { passive: true });
-    updateScrollButtons();
-
-    if (scrollTopBtn) {
-        scrollTopBtn.addEventListener('click', () => {
-            window.scrollTo({
-                top: 0,
-                behavior: 'smooth'
-            });
-        });
+        pointingUp = nextUp;
+        icon.className = pointingUp ? 'fas fa-chevron-up' : 'fas fa-chevron-down';
+        button.setAttribute('aria-label', pointingUp ? 'Scroll to top' : 'Scroll to bottom');
     }
 
-    if (scrollBottomBtn) {
-        scrollBottomBtn.addEventListener('click', () => {
-            window.scrollTo({
-                top: document.documentElement.scrollHeight,
-                behavior: 'smooth'
-            });
+    button.addEventListener('click', () => {
+        window.scrollTo({
+            top: pointingUp ? 0 : document.documentElement.scrollHeight,
+            behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
         });
-    }
+    });
+    window.addEventListener('scroll', updateArrow, { passive: true });
+    window.addEventListener('resize', updateArrow);
+    updateArrow();
 }
 
 function setupNavbarScroll() {
@@ -2644,14 +2597,25 @@ function setupProductInteractions() {
         return;
     }
 
+    // New catalog entries may not have an optimized card file yet.
+    productGrid.addEventListener('error', ({ target }) => {
+        if (target.matches('img[data-original]') && target.getAttribute('src') !== target.dataset.original) {
+            target.src = target.dataset.original;
+        }
+    }, true);
+
     productGrid.addEventListener('click', (event) => {
         const addButton = event.target.closest('.add-btn');
 
-        // Customize and prebook buttons handle their own WhatsApp flows.
-        if (addButton && !addButton.classList.contains('customize-wa-btn') && !addButton.classList.contains('prebook-btn')) {
-            const id = Number(addButton.dataset.id);
-            addToCart(id);
+        if (!addButton || addButton.classList.contains('customize-wa-btn')) return;
+
+        const id = Number(addButton.dataset.id);
+        if (addButton.classList.contains('prebook-btn')) {
+            const product = products.find(item => item.id === id);
+            if (product) openPrebookWhatsApp(product.name, product.image);
+            return;
         }
+        addToCart(id);
     });
 }
 
@@ -2665,7 +2629,7 @@ function setupLightbox() {
     document.addEventListener('click', (event) => {
         const target = event.target.closest('.gallery-image, .product-image');
         if (target && target.tagName === 'IMG') {
-            lightboxImage.src = target.src;
+            lightboxImage.src = target.dataset.original || target.src;
             lightbox.classList.add('active');
         }
     });
@@ -2740,14 +2704,14 @@ function setupProductModal() {
 
 
 
-function setupScrollAnimations() {
-    const revealElements = document.querySelectorAll('.reveal, .slide-in');
+let revealObserver;
+function setupScrollAnimations(revealElements = document.querySelectorAll('.reveal, .slide-in')) {
     if (!('IntersectionObserver' in window) || revealElements.length === 0) {
         revealElements.forEach(el => el.classList.add('in-view'));
         return;
     }
 
-    const observer = new IntersectionObserver((entries) => {
+    revealObserver ??= new IntersectionObserver((entries, observer) => {
         entries.forEach(entry => {
             if (entry.isIntersecting) {
                 entry.target.classList.add('in-view');
@@ -2759,7 +2723,7 @@ function setupScrollAnimations() {
         rootMargin: '0px 0px 180px 0px'
     });
 
-    revealElements.forEach(el => observer.observe(el));
+    revealElements.forEach(el => revealObserver.observe(el));
 }
 
 function setupRipple() {
@@ -2840,6 +2804,9 @@ function renderProducts() {
         return matchesCategory && matchesOccasion && matchesSearch && matchesMaxPrice && matchesSearchPrice;
     });
 
+    if (revealObserver) {
+        productGrid.querySelectorAll('.reveal:not(.in-view)').forEach(el => revealObserver.unobserve(el));
+    }
     if (filteredProducts.length === 0) {
         productGrid.innerHTML = `
             <div class="empty-state">
@@ -2849,35 +2816,38 @@ function renderProducts() {
         return;
     }
 
-    productGrid.innerHTML = filteredProducts.map((product, index) => {
-        const isCustomizable = normalizeCategory(product).some(cat => ['perfume-bouquet', 'customized'].includes(cat));
-        const hasNoPrice = product.price === undefined || product.price === null;
-        const priceHTML = (isCustomizable || hasNoPrice) ? '' : `<div class="product-price">INR ${product.price.toLocaleString('en-IN')}</div>`;
-        
-        let actionBtn;
-        if (isCustomizable) {
-            actionBtn = `<button class="add-btn customize-wa-btn ripple" data-id="${product.id}" data-name="${product.name.replace(/"/g, '&quot;')}" onclick="openPerfumeWhatsApp('${product.name.replace(/'/g, "\\'")}', '${product.image}')"><i class="fa-brands fa-whatsapp"></i> Customize Bouquet</button>`;
-        } else if (product.prebook) {
-            actionBtn = `<button class="add-btn prebook-btn ripple" data-id="${product.id}" onclick="openPrebookWhatsApp('${product.name.replace(/'/g, "\\'")}', '${product.image}')"><i class="fas fa-calendar-check"></i> Prebook 1 week before</button>`;
-        } else {
-            actionBtn = `<button class="add-btn ripple" data-id="${product.id}" aria-label="Add ${product.name.replace(/\"/g, '&quot;')} to cart"><i class="fas fa-cart-plus"></i> Add to Cart</button>`;
-        }
+    productGrid.innerHTML = filteredProducts.map(productCardHTML).join('');
+    setupScrollAnimations(productGrid.querySelectorAll('.reveal'));
+}
 
-        return `
-        <div class="product-card reveal" style="--card-index: ${index}">
-            <img src="${product.image}" alt="${getProductSEOAlt(product)}" class="product-image gallery-image" loading="lazy" decoding="async">
-            <div class="product-info">
-                <div class="product-meta">
-                    <h3 class="product-title">${product.name}</h3>
-                </div>
-                <p class="product-desc">${product.description}</p>
-                ${priceHTML}
-                ${actionBtn}
+function productCardHTML(product) {
+    const thumbnail = product.image.replace(/^assets\//, 'assets/cards/').replace(/(\.webp)?$/i, '.webp');
+    const isCustomizable = normalizeCategory(product).some(cat => ['perfume-bouquet', 'customized'].includes(cat));
+    const hasNoPrice = product.price === undefined || product.price === null;
+    const priceHTML = (isCustomizable || hasNoPrice) ? '' : `<div class="product-price">INR ${product.price.toLocaleString('en-IN')}</div>`;
+
+    let actionBtn;
+    if (product.prebook) {
+        actionBtn = `<span class="prebook-notice" id="notice-${product.id}">1 week’s notice</span>
+            <button class="add-btn prebook-btn ripple" data-id="${product.id}" aria-describedby="notice-${product.id}"><i class="fas fa-calendar-check" aria-hidden="true"></i> Pre-book</button>`;
+    } else if (isCustomizable) {
+        actionBtn = `<button class="add-btn customize-wa-btn ripple" data-id="${product.id}" data-name="${product.name.replace(/"/g, '&quot;')}" onclick="openPerfumeWhatsApp('${product.name.replace(/'/g, "\\'")}', '${product.image}')"><i class="fa-brands fa-whatsapp"></i> <span>Customize<span class="action-detail"> Bouquet</span></span></button>`;
+    } else {
+        actionBtn = `<button class="add-btn ripple" data-id="${product.id}" aria-label="Add ${product.name.replace(/\"/g, '&quot;')} to cart"><i class="fas fa-cart-plus"></i> Add to Cart</button>`;
+    }
+
+    return `
+    <div class="product-card reveal">
+        <img src="${thumbnail}" data-original="${product.image}" alt="${getProductSEOAlt(product)}" class="product-image gallery-image" loading="lazy" decoding="async">
+        <div class="product-info">
+            <div class="product-meta">
+                <h3 class="product-title">${product.name}</h3>
             </div>
-        </div>`;
-    }).join('');
-
-    setupScrollAnimations();
+            <p class="product-desc">${product.description}</p>
+            ${priceHTML}
+            ${actionBtn}
+        </div>
+    </div>`;
 }
 
 function addToCart(productId) {
@@ -2909,7 +2879,7 @@ function showProductModal(product) {
     // Always clear options container first
     if (modalOptionsContainer) modalOptionsContainer.innerHTML = '';
 
-    if (isCustomizable) {
+    if (!product.prebook && isCustomizable) {
         // Hide price and quantity selector for customizable bouquets
         modalProductPrice.style.display = 'none';
         if (modalQtySelector) modalQtySelector.style.display = 'none';
@@ -2929,7 +2899,7 @@ function showProductModal(product) {
         }
         if (modalQtySelector) modalQtySelector.style.display = 'none';
         if (modalAddBtn) {
-            modalAddBtn.innerHTML = '<i class="fas fa-calendar-check"></i> Prebook 1 week before';
+            modalAddBtn.innerHTML = '<i class="fas fa-calendar-check"></i> Pre-book 1 week ahead';
             modalAddBtn.className = 'modal-add-btn ripple prebook-modal-btn';
             modalAddBtn.onclick = () => { openPrebookWhatsApp(product.name, product.image); closeProductModal(); };
         }

@@ -9,15 +9,11 @@
     <title>Bouquet Order Enquiries in Pondicherry | The Secret Florist</title>
     <link rel="canonical" href="https://thesecretflorist.in/bouquet-delivery-pondicherry.html">
     <link rel="icon" type="image/png" href="assets/FAVICONS_512X512.png">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="preconnect" href="https://www.googletagmanager.com" crossorigin>
-    <link
-        href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400;1,600&display=swap"
-        rel="stylesheet">
-    <link rel="preload" as="image" href="assets/hero_bouquet.png">
-    <link rel="stylesheet" href="style.css?v=3.8">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous" referrerpolicy="no-referrer">
+    <link rel="preload" as="font" type="font/woff2" href="assets/fonts/plus-jakarta-sans.woff2" crossorigin>
+    <link rel="preload" as="font" type="font/woff2" href="assets/fonts/playfair-display.woff2" crossorigin>
+    <link rel="preload" as="image" href="assets/hero_bouquet.webp">
+    <link rel="stylesheet" href="style.css?v=4.5">
+    <link rel="stylesheet" href="assets/fonts/icons.min.css">
 
     <!-- Google Tag Manager -->
     <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-NV4SJMCQ"></script>
@@ -164,8 +160,8 @@
 
     <!-- Aesthetic Background Ornaments -->
     <div class="bg-ornaments">
-        <img src="assets/left_floral_border.png" class="floral-border floral-border-left" alt="" loading="lazy" aria-hidden="true">
-        <img src="assets/right_floral_border.png" class="floral-border floral-border-right" alt="" loading="lazy" aria-hidden="true">
+        <img src="assets/left_floral_border.webp" class="floral-border floral-border-left" alt="" loading="lazy" aria-hidden="true">
+        <img src="assets/right_floral_border.webp" class="floral-border floral-border-right" alt="" loading="lazy" aria-hidden="true">
         <div class="blob blob-1"></div>
         <div class="blob blob-2"></div>
         <div class="blob blob-3"></div>
@@ -195,8 +191,8 @@
 
     <nav class="navbar">
         <a href="/#home" class="logo" aria-label="The Secret Florist Home">
-            <img src="assets/png logo.PNG" alt="The Secret Florist floral emblem" class="brand-logo">
-            <img src="assets/logo1.png" alt="The Secret Florist Logo">
+            <img src="assets/emblem.webp" alt="The Secret Florist floral emblem" class="brand-logo">
+            <img src="assets/wordmark.webp" alt="The Secret Florist Logo">
         </a>
 
         <div class="nav-links">
@@ -230,7 +226,7 @@
             <!-- Bouquet in blob frame -->
             <div class="blob-frame-container">
                 <div class="blob-frame">
-                    <img src="assets/hero_bouquet.png" alt="Floral arrangement in a vase" class="hero-blob-image" fetchpriority="high">
+                    <img src="assets/hero_bouquet.webp" alt="Floral arrangement in a vase" class="hero-blob-image" fetchpriority="high">
                 </div>
                 <!-- Stamp badge -->
                 <div class="stamp-badge">
@@ -513,7 +509,7 @@
     <footer class="site-footer">
         <div class="footer-content">
             <div class="footer-brand">
-                <img src="assets/png logo.PNG" alt="The Secret Florist" class="footer-logo">
+                <img src="assets/emblem.webp" alt="The Secret Florist" class="footer-logo">
                 <p class="footer-tagline">Hand-crafted bouquets for life's most beautiful moments</p>
             </div>
             <div class="footer-links">
@@ -544,11 +540,8 @@
     </footer>
 
     <!-- Scroll to Top & Bottom -->
-    <button class="scroll-top" id="scroll-top" aria-label="Scroll to top">
-        <i class="fas fa-chevron-up"></i>
-    </button>
-    <button class="scroll-bottom" id="scroll-bottom" aria-label="Scroll to bottom">
-        <i class="fas fa-chevron-down"></i>
+    <button type="button" class="scroll-arrow" id="scroll-arrow" aria-label="Scroll to bottom">
+        <i class="fas fa-chevron-down" aria-hidden="true"></i>
     </button>
 
     <!-- Cart Sidebar -->
@@ -620,7 +613,7 @@
         </div>
     </div>
 
-    <script src="script.js"></script>
+    <script src="script.js?v=4.4"></script>
 </body>
 
 </html>

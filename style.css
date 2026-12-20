@@ -1,3 +1,43 @@
+@font-face {
+    font-family: 'Plus Jakarta Sans';
+    src: url('assets/fonts/plus-jakarta-sans.woff2') format('woff2');
+    font-weight: 400 800;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Playfair Display';
+    src: url('assets/fonts/playfair-display.woff2') format('woff2');
+    font-weight: 400 800;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Playfair Display';
+    src: url('assets/fonts/playfair-display-italic.woff2') format('woff2');
+    font-weight: 400 800;
+    font-style: italic;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Cormorant Garamond';
+    src: url('assets/fonts/cormorant-garamond.woff2') format('woff2');
+    font-weight: 400 600;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Cormorant Garamond';
+    src: url('assets/fonts/cormorant-garamond-italic.woff2') format('woff2');
+    font-weight: 400 600;
+    font-style: italic;
+    font-display: swap;
+}
+
 :root {
     /* ─── ORIGINAL BLUSH PINK COLOR PALETTE ─── */
     --blush-white: #FCE1E8;
@@ -406,18 +446,24 @@ body {
 
 .blob {
     position: absolute;
-    border-radius: 50%;
-    filter: blur(80px);
     opacity: 0.3;
     animation: blobFloat 25s infinite alternate cubic-bezier(0.45, 0, 0.55, 1);
     will-change: transform;
-    contain: paint;
+}
+
+/* The original 80px blur extends three blur radii beyond each shape.
+   Animate the cached glow without filtering a large layer every frame. */
+.blob::before {
+    content: '';
+    position: absolute;
+    inset: -240px;
+    background: var(--glow) center / 100% 100% no-repeat;
 }
 
 .blob-1 {
     width: 500px;
     height: 500px;
-    background: linear-gradient(135deg, #fce1e8, #f5b3c8);
+    --glow: url('assets/glow-1.webp');
     top: -10%;
     right: -5%;
     animation-delay: 0s;
@@ -426,7 +472,7 @@ body {
 .blob-2 {
     width: 600px;
     height: 600px;
-    background: linear-gradient(135deg, #fef5f7, #fce1e8);
+    --glow: url('assets/glow-2.webp');
     bottom: -10%;
     left: -10%;
     animation-delay: -5s;
@@ -436,7 +482,7 @@ body {
 .blob-3 {
     width: 400px;
     height: 400px;
-    background: linear-gradient(135deg, #fdf2f5, #fce1e8);
+    --glow: url('assets/glow-3.webp');
     top: 40%;
     left: 20%;
     opacity: 0.35;
@@ -1400,14 +1446,17 @@ img {
     box-shadow: 0 8px 20px rgba(37, 211, 102, 0.32);
 }
 
-.add-btn.prebook-btn {
-    background: var(--antique-gold);
-    color: #FFFFFF;
-    box-shadow: 0 4px 14px rgba(197, 160, 89, 0.22);
+.prebook-notice {
+    margin: auto 0 0.5rem;
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    font-weight: 600;
+    color: var(--charcoal-ink);
+    text-align: center;
 }
 
-.add-btn.prebook-btn:hover {
-    background: #B38E46;
+.prebook-notice + .prebook-btn {
+    margin-top: 0;
 }
 
 .customize-wa-modal-btn {
@@ -1911,8 +1960,7 @@ img {
 }
 
 /* ================== SCROLL TO TOP & BOTTOM ================== */
-.scroll-top,
-.scroll-bottom {
+.scroll-arrow {
     position: fixed;
     bottom: 30px;
     right: 30px;
@@ -1938,28 +1986,31 @@ img {
     -webkit-tap-highlight-color: transparent;
 }
 
-.scroll-top.visible,
-.scroll-bottom.visible {
+@media (min-width: 901px) {
+    .scroll-arrow {
+        right: clamp(0px, 2.5vw - 23px, 30px);
+        width: min(46px, 5vw);
+    }
+}
+
+.scroll-arrow.visible {
     opacity: 1;
     visibility: visible;
     pointer-events: auto;
     transform: translateY(0) scale(1);
 }
 
-.scroll-top:hover,
-.scroll-bottom:hover {
+.scroll-arrow:hover {
     transform: translateY(-3px) scale(1.06);
     box-shadow: 0 12px 28px rgba(184, 41, 78, 0.38), 0 4px 10px rgba(0, 0, 0, 0.1);
 }
 
-.scroll-top:active,
-.scroll-bottom:active {
+.scroll-arrow:active {
     transform: scale(0.92);
 }
 
 @media (hover: hover) {
-    .scroll-top::before,
-    .scroll-bottom::before {
+    .scroll-arrow::before {
         content: attr(aria-label);
         position: absolute;
         right: calc(100% + 10px);
@@ -1979,8 +2030,7 @@ img {
         box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
     }
 
-    .scroll-top:hover::before,
-    .scroll-bottom:hover::before {
+    .scroll-arrow:hover::before {
         opacity: 1;
         transform: translateY(-50%) translateX(0);
     }
@@ -2415,6 +2465,47 @@ img {
         padding: 0.8rem;
     }
 
+    .product-meta {
+        margin-bottom: 0;
+    }
+
+    .product-title {
+        min-height: 2.7em;
+    }
+
+    .product-desc {
+        flex: none;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+        overflow: hidden;
+        font-size: 0.8125rem;
+        line-height: 1.45;
+        margin-bottom: 0.6rem;
+    }
+
+    .product-price {
+        margin-top: auto;
+    }
+
+    .product-price + .add-btn {
+        margin-top: 0;
+    }
+
+    .add-btn {
+        flex: none;
+        min-height: 44px;
+        padding: 0.5rem;
+        font: 600 0.8125rem/1.2 var(--font-body);
+        letter-spacing: normal;
+        gap: 5px;
+    }
+
+    .customize-wa-btn .action-detail {
+        display: none;
+    }
+
     .product-image {
         height: 200px;
         margin-bottom: 0.8rem;
@@ -2450,8 +2541,7 @@ img {
         max-width: 100%;
     }
 
-    .scroll-top,
-    .scroll-bottom {
+    .scroll-arrow {
         bottom: 22px;
         right: 18px;
         width: 44px;
@@ -2583,10 +2673,6 @@ img {
         margin-bottom: 0.3rem;
     }
 
-    .product-desc {
-        font-size: 0.76rem;
-        margin-bottom: 0.5rem;
-    }
 
     .product-price {
         font-size: 0.9rem;
@@ -2594,24 +2680,8 @@ img {
     }
 
     .add-btn {
-        padding: 0.62rem 0.45rem;
-        font-size: clamp(0.58rem, 3vw, 0.78rem);
-        letter-spacing: 0.1px;
-        gap: 4px;
-        white-space: nowrap;
-        line-height: 1.2;
-    }
-
-    .add-btn i {
-        font-size: 0.9em;
-        flex-shrink: 0;
-    }
-
-    .add-btn.prebook-btn {
-        padding: 0.62rem 0.35rem;
-        font-size: clamp(0.52rem, 2.6vw, 0.72rem);
-        letter-spacing: 0;
-        gap: 3px;
+        font-size: clamp(0.75rem, 3.4vw, 0.875rem);
+        padding-inline: 4px;
     }
 
     .customizer-section {
@@ -2795,15 +2865,6 @@ img {
 
     .product-title {
         font-size: 0.82rem;
-    }
-
-    .product-desc {
-        font-size: 0.72rem;
-        display: -webkit-box;
-        line-clamp: 2;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
     }
 
     .section-title {
@@ -3032,7 +3093,7 @@ img {
 
 /* Image fills container with cover so it always looks full-bleed */
 .modal-image-container {
-    width: 90%;
+    width: 100%;
     flex: 0 0 auto;
     height: min(300px, 38vh);
     overflow: hidden;
@@ -3174,17 +3235,17 @@ img {
 /* === Small phones (max 480px) === */
 @media (max-width: 480px) {
     .product-modal {
-        width: 98%;
+        width: calc(100% - 24px);
         max-height: 88vh;
     }
 
     .modal-content {
-        padding: 0.85rem 1rem 1rem;
+        padding: 1rem;
         gap: 0.65rem;
     }
 
     .modal-image-container {
-        height: min(180px, 26vh);
+        height: min(300px, 36vh);
     }
 
     .modal-info h2 {
@@ -3470,36 +3531,16 @@ img {
 }
 
 /* ================== PREBOOK BUTTON STYLES ================== */
-.prebook-btn {
-    background: linear-gradient(135deg, var(--gold-whisper), #b8860b) !important;
-    color: white !important;
-    box-shadow: 0 4px 15px rgba(184, 134, 11, 0.3) !important;
-    border: none;
-    font-weight: 600;
+.add-btn.prebook-btn,
+.modal-add-btn.prebook-modal-btn {
+    background: linear-gradient(135deg, #f5d59a, var(--gold-whisper));
+    color: var(--charcoal-ink);
+    box-shadow: 0 4px 14px rgba(184, 134, 11, 0.22);
 }
 
-.prebook-btn:hover {
-    box-shadow: 0 6px 20px rgba(184, 134, 11, 0.4) !important;
-    transform: translateY(-2px);
-    background: linear-gradient(135deg, #b8860b, var(--gold-whisper)) !important;
-}
-
-.prebook-modal-btn {
-    background: linear-gradient(135deg, var(--gold-whisper), #b8860b) !important;
-    color: white !important;
-    width: 100%;
-    margin-top: 1rem;
-    padding: 1rem;
-    border-radius: var(--radius-md);
-    border: none;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.3s var(--ease-out-expo);
-}
-
-.prebook-modal-btn:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 25px rgba(184, 134, 11, 0.4);
+.add-btn.prebook-btn:hover,
+.modal-add-btn.prebook-modal-btn:hover {
+    background: var(--gold-whisper);
 }
 
 /* ================== LOCAL SEO STYLING ADDITIONS ================== */
@@ -4129,6 +4170,31 @@ img {
 /* Background */
 body {
     background-color: var(--canvas-bg);
+}
+
+@media (max-width: 768px) {
+    .announcement-bar {
+        padding: 6px 8px;
+        font-size: clamp(0.6875rem, 3vw, 0.8125rem);
+    }
+
+    .announcement-container {
+        gap: 5px 12px;
+        letter-spacing: normal;
+    }
+
+    .announcement-item i {
+        margin-right: 2px;
+    }
+
+    .announcement-divider {
+        display: none;
+    }
+
+    .announcement-link {
+        padding: 4px 12px;
+        font-size: 0.8125rem;
+    }
 }
 
 /* Floral Borders */
@@ -4763,7 +4829,7 @@ body {
     transform: translateY(-2px) !important;
 }
 
-@media (max-width: 520px) {
+@media (max-width: 768px) {
     .hero-actions-container {
         flex-direction: column;
         align-items: center;
@@ -4772,6 +4838,9 @@ body {
     .hero-actions-container a {
         width: 100%;
         max-width: 290px;
+        min-height: 50px;
+        justify-content: center;
+        padding: 12px 16px !important;
     }
 }
 
@@ -5287,7 +5356,7 @@ body {
     }
 
     /* Hide the in-page desktop search bar on mobile (search is in the panel) */
-    .desktop-search-bar {
+    #shop .shop-controls {
         display: none !important;
     }
 }
@@ -5333,6 +5402,15 @@ body {
     #home .hero-title { order: -3; }
     #home .hero-desc { order: -2; }
     #home .hero-actions-container { order: -1; }
-    #shop .category-btn, #shop .add-btn { min-height: 44px; }
-    #shop .product-desc { font-size: 0.875rem; }
+    #home.hero { min-height: 0 !important; padding-bottom: 6px !important; }
+    #home .blob-frame-container { margin-bottom: 14px; }
+    #home .hero-pill-badge { margin-block: 0; }
+    #home .heart-divider { margin: 8px auto 0; }
+
+    #shop { padding-top: 4px !important; }
+    #shop .section-header { margin-bottom: 4px; }
+    #shop .section-title { margin-bottom: 4px; }
+    #shop .section-subtitle { margin-bottom: 0; }
+    #shop .category-scroll-container { margin-bottom: 6px; }
+    #shop .category-btn { min-height: 44px; }
 }

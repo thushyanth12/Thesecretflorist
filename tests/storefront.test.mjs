@@ -175,3 +175,59 @@ test('HTML files do not contain the empty-result placeholder "chocolate under 10
         assert.ok(!content.includes('chocolate under 1000'), `${file} still contains "chocolate under 1000"`);
     }
 });
+
+function loadProductRenderer() {
+    const ctx = loadSearchAndCatalog();
+    Object.assign(ctx, {
+        currentCategory: 'all', occasionFilter: 'all', searchTerm: '', searchSynonymTerm: '',
+        maxPrice: Infinity, searchPriceLimit: null, revealObserver: null,
+        getProductSEOAlt: product => product.name, setupScrollAnimations() {},
+        productGrid: { querySelectorAll() { return []; } }
+    });
+    const start = SCRIPT_SRC.indexOf('function renderProducts()');
+    const end = SCRIPT_SRC.indexOf('function addToCart(', start);
+    vm.runInContext(SCRIPT_SRC.slice(start, end), ctx);
+    return ctx;
+}
+
+test('All shows every bouquet in order without pagination, including after filtering', () => {
+    const ctx = loadProductRenderer();
+    const renderedCards = () => ctx.productGrid.innerHTML.split('<div class="product-card ').slice(1);
+    ctx.renderProducts();
+    const cards = renderedCards();
+    assert.equal(cards.length, ctx.products.length);
+    ctx.products.forEach((product, i) => {
+        const card = cards[i];
+        assert.match(card, /loading="lazy"/);
+        assert.ok(card.includes(`data-id="${product.id}"`));
+        const thumbnail = card.match(/<img src="([^"]+)"/)[1];
+        assert.ok(fs.existsSync(path.join(REPO_ROOT, thumbnail)), thumbnail);
+        assert.ok(card.includes(`data-original="${product.image}"`));
+    });
+
+    ctx.searchTerm = ctx.normalizeSearchText(ctx.products.at(-1).name);
+    ctx.renderProducts();
+    assert.equal(renderedCards().length, 1);
+    ctx.searchTerm = 'no-such-bouquet';
+    ctx.renderProducts();
+    assert.match(ctx.productGrid.innerHTML, /No bouquets/);
+    ctx.searchTerm = '';
+    ctx.currentCategory = 'birthday';
+    ctx.renderProducts();
+    assert.ok(renderedCards().length < cards.length);
+    ctx.currentCategory = 'all';
+    ctx.renderProducts();
+    assert.deepEqual(renderedCards(), cards);
+});
+
+test('prebooking takes priority even for products in the customized category', () => {
+    const ctx = loadProductRenderer();
+    for (const product of ctx.products) {
+        const card = ctx.productCardHTML(product);
+        assert.equal(card.includes('prebook-btn'), !!product.prebook, product.name);
+        if (product.prebook) {
+            assert.match(card, /1 week’s notice/);
+            assert.doesNotMatch(card, /customize-wa-btn/);
+        }
+    }
+});
